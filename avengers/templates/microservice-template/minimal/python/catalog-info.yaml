@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: ${{ values.description }}
+  annotations:
+    dev.azure.com/project: ${{ values.project }}
+    dev.azure.com/repository: ${{ values.repository }}
+  tags:
+    - python
+    - azure-devops
+spec:
+  type: service
+  lifecycle: production
+  owner: ${{ values.owner }}
+

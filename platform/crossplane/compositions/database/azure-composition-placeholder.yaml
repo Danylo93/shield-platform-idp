@@ -1,0 +1,12 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: xdatabase.azure.platform.mayday.io
+  labels:
+    provider: azure
+    service: database
+spec:
+  compositeTypeRef:
+    apiVersion: platform.mayday.io/v1alpha1
+    kind: XDatabase
+  resources: []

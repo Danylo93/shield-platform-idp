@@ -1,0 +1,11 @@
+.git
+.git/**
+
+**/node_modules
+**/.yarn/cache
+**/.runtime
+**/dist
+**/dist-types
+**/*.log
+
+postgresql

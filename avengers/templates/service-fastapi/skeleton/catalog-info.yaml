@@ -1,0 +1,26 @@
+﻿apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: ${{ values.description }}
+  annotations:
+    dev.azure.com/project-repo: ${{ values.orgName }}/${{ values.projectName }}/${{ values.repoName }}
+    backstage.io/kubernetes-id: ${{ values.name }}
+    backstage.io/kubernetes-namespace: ${{ values.name }}-dev
+    backstage.io/techdocs-ref: dir:.
+    argocd/app-name: ${{ values.name }}-dev
+  tags:
+    - fastapi
+    - python
+    - ${{ values.cloudProvider }}
+  links:
+    - url: https://dev.azure.com/${{ values.orgName }}/${{ values.projectName }}/_git/${{ values.repoName }}
+      title: Repositorio
+      icon: web
+    - url: https://dev.azure.com/${{ values.orgName }}/${{ values.projectName }}/_build
+      title: Pipeline Azure
+      icon: dashboard
+spec:
+  type: service
+  owner: ${{ values.owner }}
+  lifecycle: experimental

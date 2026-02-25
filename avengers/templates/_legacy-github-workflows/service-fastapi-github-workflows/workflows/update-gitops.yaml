@@ -1,0 +1,54 @@
+name: update-gitops
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bump-image:
+    runs-on: ubuntu-latest
+    env:
+      SERVICE_NAME: {% raw %}${{ github.event.repository.name }}{% endraw %}
+      IMAGE_TAG: {% raw %}${{ github.sha }}{% endraw %}
+      GITOPS_REPOSITORY: {% raw %}${{ vars.GITOPS_REPOSITORY }}{% endraw %}
+
+    steps:
+      - name: Checkout service repo
+        uses: actions/checkout@v4
+
+      - name: Checkout GitOps repo
+        uses: actions/checkout@v4
+        with:
+          repository: {% raw %}${{ env.GITOPS_REPOSITORY }}{% endraw %}
+          token: {% raw %}${{ secrets.GITOPS_REPO_PAT }}{% endraw %}
+          path: gitops
+
+      - name: Update image tags in GitOps manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for ENV in dev hmg prod; do
+            FILE="gitops/apps/${SERVICE_NAME}/${ENV}/deployment.yaml"
+            if [ -f "${FILE}" ]; then
+              sed -i -E "s#(image:\s*.+:).*#\1${IMAGE_TAG}#" "${FILE}"
+            fi
+          done
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: {% raw %}${{ secrets.GITOPS_REPO_PAT }}{% endraw %}
+          path: gitops
+          commit-message: "chore(${SERVICE_NAME}): bump image to ${IMAGE_TAG}"
+          title: "chore(${SERVICE_NAME}): bump image to ${IMAGE_TAG}"
+          body: |
+            Automated image bump from service repository pipeline.
+
+            - service: {% raw %}${{ env.SERVICE_NAME }}{% endraw %}
+            - image tag: {% raw %}${{ env.IMAGE_TAG }}{% endraw %}
+          branch: "idp/image-bump/{% raw %}${{ env.SERVICE_NAME }}-${{ env.IMAGE_TAG }}{% endraw %}"
+          base: main

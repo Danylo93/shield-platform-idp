@@ -1,0 +1,19 @@
+apiVersion: platform.mayday.io/v1alpha1
+kind: DatabaseClaim
+metadata:
+  name: ${{ values.name }}-prod
+  namespace: ${{ values.name }}-prod
+spec:
+  compositionSelector:
+    matchLabels:
+      provider: ${{ values.cloudProvider }}
+      service: database
+  parameters:
+    cloudProvider: ${{ values.cloudProvider }}
+    region: ${{ values.region }}
+    environment: prod
+    engine: postgres
+    size: medium
+    tags:
+      owner: ${{ values.owner }}
+      service: ${{ values.name }}

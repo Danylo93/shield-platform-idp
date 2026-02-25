@@ -1,0 +1,73 @@
+app:
+  name: ""
+  environment: ""
+
+image:
+  repository: ""
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  liveness:
+    path: /
+    initialDelaySeconds: 10
+  readiness:
+    path: /
+    initialDelaySeconds: 5
+
+ingress:
+  enabled: true
+  className: nginx
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  cpuUtilization: 70
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+labels:
+  owner: ""
+  tier: "standard"
+
+configMap:
+  enabled: false
+  data: {}
+    # APP_ENV: "production"
+    # LOG_LEVEL: "info"
+
+secret:
+  enabled: false
+  data: {}
+    # Values must be base64 encoded
+    # API_KEY: "bXlzZWNyZXRrZXk="
+    # DB_PASSWORD: "c2VjcmV0cGFzcw=="
+
+serviceAccount:
+  enabled: false
+  annotations: {}
+    # eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/my-role
+  rbac:
+    enabled: false
+    rules: []
+      # - apiGroups: [""]
+      #   resources: ["configmaps"]
+      #   verbs: ["get", "list"]
+

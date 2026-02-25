@@ -1,0 +1,18 @@
+apiVersion: platform.mayday.io/v1alpha1
+kind: ObjectStorageClaim
+metadata:
+  name: ${{ values.name }}-prod
+  namespace: ${{ values.name }}-prod
+spec:
+  compositionSelector:
+    matchLabels:
+      provider: ${{ values.cloudProvider }}
+      service: objectstorage
+  parameters:
+    cloudProvider: ${{ values.cloudProvider }}
+    region: ${{ values.region }}
+    environment: prod
+    bucketName: ${{ values.name }}-prod
+    tags:
+      owner: ${{ values.owner }}
+      service: ${{ values.name }}

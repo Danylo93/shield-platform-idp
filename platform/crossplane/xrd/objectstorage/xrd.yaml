@@ -1,0 +1,53 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xobjectstorages.platform.mayday.io
+spec:
+  group: platform.mayday.io
+  names:
+    kind: XObjectStorage
+    plural: xobjectstorages
+  claimNames:
+    kind: ObjectStorageClaim
+    plural: objectstorageclaims
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                compositionSelector:
+                  type: object
+                parameters:
+                  type: object
+                  properties:
+                    cloudProvider:
+                      type: string
+                      enum: [aws, azure, gcp]
+                    region:
+                      type: string
+                    bucketName:
+                      type: string
+                    environment:
+                      type: string
+                    tags:
+                      type: object
+                      additionalProperties:
+                        type: string
+                  required:
+                    - cloudProvider
+                    - region
+                    - bucketName
+                    - environment
+              required:
+                - parameters
+            status:
+              type: object
+              properties:
+                bucketArn:
+                  type: string

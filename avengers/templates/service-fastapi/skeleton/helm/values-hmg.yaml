@@ -1,0 +1,11 @@
+replicaCount: 2
+image:
+  tag: hmg-latest
+
+config:
+  APP_ENV: hmg
+  LOG_LEVEL: INFO
+
+ingress:
+  enabled: true
+  host: ${{ values.name }}-hmg.example.internal

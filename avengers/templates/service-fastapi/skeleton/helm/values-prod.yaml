@@ -1,0 +1,25 @@
+replicaCount: 3
+image:
+  tag: prod-latest
+  pullPolicy: IfNotPresent
+
+resources:
+  requests:
+    cpu: 300m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+hpa:
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+
+config:
+  APP_ENV: prod
+  LOG_LEVEL: INFO
+
+ingress:
+  enabled: true
+  host: ${{ values.name }}.example.com

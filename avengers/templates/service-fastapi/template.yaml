@@ -1,0 +1,191 @@
+﻿apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: service-fastapi
+  title: Template de Servico FastAPI
+  description: Bootstrap de servico FastAPI com CI no Azure DevOps, GitOps manifests e claims Crossplane
+  tags:
+    - fastapi
+    - python
+    - kubernetes
+    - gitops
+    - crossplane
+    - azure
+spec:
+  owner: platform-team
+  type: service
+
+  parameters:
+    - title: Informacoes do Servico
+      required:
+        - name
+        - owner
+        - repoUrl
+      properties:
+        name:
+          title: Nome do Servico
+          type: string
+          description: Use apenas letras minusculas, numeros e hifens
+          pattern: '^[a-z0-9-]+$'
+          ui:autofocus: true
+        owner:
+          title: Responsavel
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            allowedKinds:
+              - Group
+              - User
+        description:
+          title: Descricao
+          type: string
+          default: Servico FastAPI gerado pela IDP
+        repoUrl:
+          title: Repositorio do Servico
+          type: string
+          description: Formato esperado: dev.azure.com?organization=<org>&project=<project>&repo=<repo>
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - dev.azure.com
+
+    - title: Parametros de Plataforma
+      required:
+        - envs
+        - region
+        - cloudProvider
+        - enableDb
+        - gitopsRepoUrl
+      properties:
+        envs:
+          title: Ambientes
+          type: array
+          description: Ambientes alvo para bootstrap de manifests
+          uniqueItems: true
+          minItems: 1
+          items:
+            type: string
+            enum:
+              - dev
+              - hmg
+              - prod
+          default:
+            - dev
+            - hmg
+            - prod
+        region:
+          title: Regiao
+          type: string
+          default: us-east-1
+        cloudProvider:
+          title: Provedor de Nuvem
+          type: string
+          enum:
+            - aws
+            - azure
+            - gcp
+          default: aws
+        enableDb:
+          title: Habilitar Claim de Banco de Dados
+          type: boolean
+          default: false
+        gitopsRepoUrl:
+          title: Repositorio GitOps
+          type: string
+          description: Repositorio monitorado pelo ArgoCD no Azure DevOps
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - dev.azure.com
+
+  steps:
+    - id: fetch-service
+      name: Baixar Skeleton FastAPI
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          description: ${{ parameters.description }}
+          region: ${{ parameters.region }}
+          cloudProvider: ${{ parameters.cloudProvider }}
+          enableDb: ${{ parameters.enableDb }}
+          orgName: ${{ (parameters.repoUrl | parseRepoUrl).organization }}
+          projectName: ${{ (parameters.repoUrl | parseRepoUrl).project }}
+          repoName: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
+          gitopsOrgName: ${{ (parameters.gitopsRepoUrl | parseRepoUrl).organization }}
+          gitopsProjectName: ${{ (parameters.gitopsRepoUrl | parseRepoUrl).project }}
+          gitopsRepoName: ${{ (parameters.gitopsRepoUrl | parseRepoUrl).repo }}
+
+    - id: publish-service
+      name: Criar Repositorio do Servico
+      action: publish:azure
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+
+    - id: register
+      name: Registrar no Catalogo Backstage
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish-service'].output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+    - id: fetch-gitops-apps
+      name: Gerar Manifests de Aplicacao GitOps
+      action: fetch:template
+      input:
+        url: ./gitops/apps
+        targetPath: ./gitops/apps/${{ parameters.name }}
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          description: ${{ parameters.description }}
+          region: ${{ parameters.region }}
+          cloudProvider: ${{ parameters.cloudProvider }}
+          repoName: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
+
+    - id: fetch-gitops-claims
+      name: Gerar Claims de Object Storage
+      action: fetch:template
+      input:
+        url: ./gitops/claims
+        targetPath: ./gitops/claims/${{ parameters.name }}
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          region: ${{ parameters.region }}
+          cloudProvider: ${{ parameters.cloudProvider }}
+
+    - id: fetch-gitops-db-claims
+      name: Gerar Claims de Banco de Dados
+      if: ${{ parameters.enableDb }}
+      action: fetch:template
+      input:
+        url: ./gitops/db-claims
+        targetPath: ./gitops/claims/${{ parameters.name }}
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          region: ${{ parameters.region }}
+          cloudProvider: ${{ parameters.cloudProvider }}
+
+    - id: gitops-note
+      name: Nota de Integracao GitOps
+      action: debug:log
+      input:
+        message: >-
+          Manifests GitOps gerados em ./gitops. Configure sua pipeline Azure DevOps para commitar/abrir PR no repo GitOps.
+
+  output:
+    links:
+      - title: Repositorio do Servico
+        url: ${{ steps['publish-service'].output.repoContentsUrl }}
+      - title: Entidade no Catalogo
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}
+      - title: Pipeline Azure DevOps
+        icon: dashboard
+        url: ${{ steps['publish-service'].output.repoContentsUrl }}?path=/azure-pipelines.yml

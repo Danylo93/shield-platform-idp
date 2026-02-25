@@ -1,0 +1,57 @@
+﻿app:
+  baseUrl: http://127.0.0.1:3000
+  listen:
+    host: 0.0.0.0
+    port: 3000
+
+backend:
+  baseUrl: http://127.0.0.1:7007
+  listen:
+    host: 0.0.0.0
+    port: 7007
+  auth:
+    dangerouslyDisableDefaultAuthPolicy: true
+  database:
+    client: pg
+    connection:
+      host: ${POSTGRES_HOST:-postgres}
+      port: ${POSTGRES_PORT:-5432}
+      user: ${POSTGRES_USER:-backstage}
+      password: ${POSTGRES_PASSWORD:-backstage}
+      database: ${POSTGRES_DB:-backstage}
+
+auth:
+  providers:
+    local:
+      development:
+        users:
+          admin:
+            password: ${AUTH_LOCAL_ADMIN_PASSWORD:-admin123}
+            userEntityRef: user:default/admin
+            ownershipEntityRefs:
+              - user:default/admin
+              - group:default/devops
+            profile:
+              displayName: Administrador DevOps
+              email: admin@shield.local
+          user:
+            password: ${AUTH_LOCAL_USER_PASSWORD:-user123}
+            userEntityRef: user:default/user
+            ownershipEntityRefs:
+              - user:default/user
+              - group:default/developers
+            profile:
+              displayName: Desenvolvedor
+              email: user@shield.local
+    microsoft:
+      development:
+        clientId: ${AUTH_MICROSOFT_CLIENT_ID:-replace-microsoft-client-id}
+        clientSecret: ${AUTH_MICROSOFT_CLIENT_SECRET:-replace-microsoft-client-secret}
+        tenantId: ${AUTH_MICROSOFT_TENANT_ID:-common}
+        signIn:
+          resolvers:
+            - resolver: emailMatchingUserEntityProfileEmail
+              dangerouslyAllowSignInWithoutUserInCatalog: true
+            - resolver: emailLocalPartMatchingUserEntityName
+              dangerouslyAllowSignInWithoutUserInCatalog: true
+

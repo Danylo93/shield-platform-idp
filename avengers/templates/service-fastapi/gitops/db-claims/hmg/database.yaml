@@ -1,0 +1,19 @@
+apiVersion: platform.mayday.io/v1alpha1
+kind: DatabaseClaim
+metadata:
+  name: ${{ values.name }}-hmg
+  namespace: ${{ values.name }}-hmg
+spec:
+  compositionSelector:
+    matchLabels:
+      provider: ${{ values.cloudProvider }}
+      service: database
+  parameters:
+    cloudProvider: ${{ values.cloudProvider }}
+    region: ${{ values.region }}
+    environment: hmg
+    engine: postgres
+    size: small
+    tags:
+      owner: ${{ values.owner }}
+      service: ${{ values.name }}

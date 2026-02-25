@@ -1,0 +1,18 @@
+apiVersion: platform.mayday.io/v1alpha1
+kind: ObjectStorageClaim
+metadata:
+  name: sample-prod
+  namespace: prod
+spec:
+  compositionSelector:
+    matchLabels:
+      provider: aws
+      service: objectstorage
+  parameters:
+    cloudProvider: aws
+    region: us-east-1
+    environment: prod
+    bucketName: sample-prod
+    tags:
+      owner: platform-team
+      env: prod

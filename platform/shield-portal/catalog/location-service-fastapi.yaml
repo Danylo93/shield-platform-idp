@@ -1,0 +1,9 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: service-fastapi-template
+  description: Registers the service-fastapi scaffolder template
+spec:
+  type: file
+  targets:
+    - ../../../avengers/templates/service-fastapi/template.yaml

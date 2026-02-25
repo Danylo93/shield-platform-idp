@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shield-platform-config
+  namespace: shield-platform
+data:
+  app-config.production.yaml: |
+    app:
+      title: S.H.I.E.L.D Platform
+      baseUrl: https://shield-platform.local
+
+    backend:
+      baseUrl: https://shield-platform.local
+      listen:
+        port: 7007
+        host: 0.0.0.0
+      cors:
+        origin: https://shield-platform.local
+
+      database:
+        client: pg
+        connection:
+          host: postgres.shield-platform.svc.cluster.local
+          port: 5432
+          user: ${POSTGRES_USER}
+          password: ${POSTGRES_PASSWORD}
+          database: shield

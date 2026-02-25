@@ -1,0 +1,27 @@
+app:
+  name: my-local-app
+  environment: local
+
+image:
+  repository: nginx
+  tag: latest
+
+service:
+  type: ClusterIP
+  port: 80
+
+labels:
+  owner: platform
+  tier: dev
+
+hpa:
+  enabled: true
+  apiVersion: autoscaling/v2
+
+  minReplicas: 1
+  maxReplicas: 3
+
+  metrics:
+    cpu:
+      enabled: true
+      averageUtilization: 70

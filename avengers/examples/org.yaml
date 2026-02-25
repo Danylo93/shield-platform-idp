@@ -1,0 +1,65 @@
+﻿---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: admin
+spec:
+  profile:
+    displayName: Administrador DevOps
+    email: admin@shield.local
+  memberOf:
+    - devops
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: user
+spec:
+  profile:
+    displayName: Desenvolvedor
+    email: user@shield.local
+  memberOf:
+    - developers
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: guest
+spec:
+  profile:
+    displayName: Guest
+    email: guest@shield.local
+  memberOf:
+    - developers
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: devops
+spec:
+  type: team
+  profile:
+    displayName: Time DevOps
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: developers
+spec:
+  type: team
+  profile:
+    displayName: Time de Desenvolvimento
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform-team
+spec:
+  type: team
+  profile:
+    displayName: Platform Team
+  children: []
+  members:
+    - admin

@@ -1,0 +1,10 @@
+replicaCount: 1
+image:
+  tag: dev-latest
+
+config:
+  APP_ENV: dev
+
+ingress:
+  enabled: true
+  host: ${{ values.name }}-dev.example.internal

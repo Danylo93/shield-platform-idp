@@ -1,0 +1,66 @@
+﻿app:
+  name: "${{ values.name }}"
+  environment: "production"
+
+image:
+  repository: "REPLACE_ACR_LOGIN_SERVER/${{ values.repoName }}"
+  tag: "v1.0.0"  # Override in ArgoCD
+  pullPolicy: IfNotPresent
+
+replicaCount: 3
+
+service:
+  type: ClusterIP
+  port: ${{ values.port }}
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+probes:
+  liveness:
+    path: /health
+    initialDelaySeconds: 30
+  readiness:
+    path: /ready
+    initialDelaySeconds: 10
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: ${{ values.name }}.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+hpa:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  cpuUtilization: 60
+
+pdb:
+  enabled: true
+  minAvailable: 2
+
+labels:
+  owner: "${{ values.owner }}"
+  tier: "${{ values.tier }}"
+
+configMap:
+  enabled: true
+  data:
+    APP_ENV: "production"
+    LOG_LEVEL: "info"
+    PORT: "${{ values.port }}"
+
+secret:
+  enabled: false
+
+serviceAccount:
+  enabled: false

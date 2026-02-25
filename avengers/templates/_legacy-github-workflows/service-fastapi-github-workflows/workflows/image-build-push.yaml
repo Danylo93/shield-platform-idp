@@ -1,0 +1,90 @@
+name: image-build-push
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+
+env:
+  REGISTRY_PROVIDER: {% raw %}${{ vars.REGISTRY_PROVIDER || 'aws' }}{% endraw %}
+  AWS_REGION: {% raw %}${{ vars.AWS_REGION || 'us-east-1' }}{% endraw %}
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Configure AWS credentials (OIDC)
+        if: env.REGISTRY_PROVIDER == 'aws'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: {% raw %}${{ secrets.AWS_ROLE_TO_ASSUME }}{% endraw %}
+          aws-region: {% raw %}${{ env.AWS_REGION }}{% endraw %}
+
+      - name: Login ECR
+        if: env.REGISTRY_PROVIDER == 'aws'
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Login ACR
+        if: env.REGISTRY_PROVIDER == 'azure'
+        uses: docker/login-action@v3
+        with:
+          registry: {% raw %}${{ vars.ACR_LOGIN_SERVER }}{% endraw %}
+          username: {% raw %}${{ secrets.ACR_USERNAME }}{% endraw %}
+          password: {% raw %}${{ secrets.ACR_PASSWORD }}{% endraw %}
+
+      - name: Auth GAR
+        if: env.REGISTRY_PROVIDER == 'gcp'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: {% raw %}${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}{% endraw %}
+          service_account: {% raw %}${{ secrets.GCP_SERVICE_ACCOUNT }}{% endraw %}
+
+      - name: Configure Docker for GAR
+        if: env.REGISTRY_PROVIDER == 'gcp'
+        run: gcloud auth configure-docker {% raw %}${{ vars.GAR_LOCATION }}{% endraw %}-docker.pkg.dev --quiet
+
+      - name: Resolve image
+        id: image
+        run: |
+          if [ "${REGISTRY_PROVIDER}" = "aws" ]; then
+            IMAGE_REGISTRY="{% raw %}${{ steps.ecr-login.outputs.registry }}{% endraw %}"
+            IMAGE_REPO="{% raw %}${{ vars.ECR_REPOSITORY || github.event.repository.name }}{% endraw %}"
+          elif [ "${REGISTRY_PROVIDER}" = "azure" ]; then
+            IMAGE_REGISTRY="{% raw %}${{ vars.ACR_LOGIN_SERVER }}{% endraw %}"
+            IMAGE_REPO="{% raw %}${{ vars.ACR_REPOSITORY || github.event.repository.name }}{% endraw %}"
+          else
+            IMAGE_REGISTRY="{% raw %}${{ vars.GAR_LOCATION }}{% endraw %}-docker.pkg.dev/{% raw %}${{ vars.GCP_PROJECT_ID }}{% endraw %}/{% raw %}${{ vars.GAR_REPOSITORY }}{% endraw %}"
+            IMAGE_REPO="{% raw %}${{ github.event.repository.name }}{% endraw %}"
+          fi
+
+          IMAGE_TAG="{% raw %}${{ github.sha }}{% endraw %}"
+          IMAGE_URI="${IMAGE_REGISTRY}/${IMAGE_REPO}"
+
+          echo "image_uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
+          echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            {% raw %}${{ steps.image.outputs.image_uri }}:${{ steps.image.outputs.image_tag }}{% endraw %}
+            {% raw %}${{ steps.image.outputs.image_uri }}:latest{% endraw %}
+
+      - name: Export build metadata
+        run: |
+          echo "IMAGE_URI={% raw %}${{ steps.image.outputs.image_uri }}{% endraw %}" >> $GITHUB_ENV
+          echo "IMAGE_TAG={% raw %}${{ steps.image.outputs.image_tag }}{% endraw %}" >> $GITHUB_ENV

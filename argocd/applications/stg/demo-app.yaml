@@ -1,0 +1,38 @@
+# ArgoCD Example Application - Staging
+
+# This is an example application that demonstrates how to deploy a microservice
+# using the IDP Helm chart template.
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-app-stg
+  namespace: argocd
+spec:
+  project: platform-services
+  
+  source:
+    # Update this to point to your actual microservice repository
+    repoURL: https://github.com/yannkistenmacker/demo-service.git
+    targetRevision: main
+    path: helm
+    helm:
+      valueFiles:
+        - values-stg.yaml
+  
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

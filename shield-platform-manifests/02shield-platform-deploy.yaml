@@ -1,0 +1,54 @@
+# kubernetes/shield-platform.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shield-platform
+  namespace: shield-platform
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: shield-platform
+  template:
+    metadata:
+      labels:
+        app: shield-platform
+    spec:
+      containers:
+        - name: shield-platform
+          image: shield/platform:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 7007
+          command:
+            - node
+          args:
+            - packages/backend
+            - --config
+            - app-config.yaml
+            - --config
+            - app-config.production.yaml
+          envFrom:
+            - secretRef:
+                name: postgres-secrets
+            - secretRef:
+                name: shield-platform-secrets
+          volumeMounts:
+            - name: shield-platform-config
+              mountPath: /app/app-config.production.yaml
+              subPath: app-config.production.yaml
+      volumes:
+        - name: shield-platform-config
+          configMap:
+            name: shield-platform-config
+# Uncomment if health checks are enabled in your app:
+# referencia: health checks do portal
+#          readinessProbe:
+#            httpGet:
+#              port: 7007
+#              path: /healthcheck
+#          livenessProbe:
+#            httpGet:
+#              port: 7007
+#              path: /healthcheck

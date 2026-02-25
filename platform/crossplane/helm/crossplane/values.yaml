@@ -1,0 +1,19 @@
+args:
+  - --enable-composition-functions
+  - --enable-external-secret-stores
+
+resourcesCrossplane:
+  limits:
+    cpu: 500m
+    memory: 1Gi
+  requests:
+    cpu: 200m
+    memory: 512Mi
+
+resourcesRBACManager:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi

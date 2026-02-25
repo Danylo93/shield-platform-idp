@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shield-platform
+  namespace: shield-platform
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - shield-platform.local
+      secretName: shield-platform-tls
+
+  rules:
+    - host: shield-platform.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: shield-platform
+                port:
+                  number: 80
+

@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: idp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-backstage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-backstage}
+      POSTGRES_DB: ${POSTGRES_DB:-backstage}
+    ports:
+      - "5432:5432"
+    volumes:
+      - idp_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-backstage} -d ${POSTGRES_DB:-backstage}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  shield-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile.shield-local
+    image: shield/platform-local:dev
+    container_name: idp-shield-platform
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      NODE_ENV: development
+      CI: "true"
+      CHOKIDAR_USEPOLLING: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-backstage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-backstage}
+      POSTGRES_DB: ${POSTGRES_DB:-backstage}
+      ARGOCD_AUTH_TOKEN: ${ARGOCD_AUTH_TOKEN:-replace-argocd-token}
+      K8S_CLUSTER_AUTH_TOKEN: ${K8S_CLUSTER_AUTH_TOKEN:-replace-k8s-token}
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:7007:7007"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 45s
+
+volumes:
+  idp_postgres_data:

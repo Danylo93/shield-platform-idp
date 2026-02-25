@@ -1,0 +1,24 @@
+﻿apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: ${{ values.description }}
+  annotations:
+    dev.azure.com/project-repo: ${{ values.orgName }}/${{ values.projectName }}/${{ values.repoName }}
+    backstage.io/kubernetes-label-selector: 'app=${{ values.name }}'
+  tags:
+    - ${{ values.runtime }}
+    - microservice
+    - azure
+  links:
+    - url: https://dev.azure.com/${{ values.orgName }}/${{ values.projectName }}/_git/${{ values.repoName }}
+      title: Repositorio
+      icon: web
+    - url: https://dev.azure.com/${{ values.orgName }}/${{ values.projectName }}/_build
+      title: Pipeline Azure
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${{ values.owner }}
+  system: platform

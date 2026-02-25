@@ -1,0 +1,26 @@
+﻿apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ${{ values.name }}-stg
+  namespace: argocd
+  annotations:
+    owner: ${{ values.owner }}
+    tier: ${{ values.tier }}
+spec:
+  project: platform-services
+  source:
+    repoURL: https://dev.azure.com/${{ values.orgName }}/${{ values.projectName }}/_git/${{ values.repoName }}
+    targetRevision: main
+    path: helm
+    helm:
+      valueFiles:
+        - values-stg.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

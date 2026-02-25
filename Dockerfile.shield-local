@@ -1,0 +1,18 @@
+﻿FROM node:22-bookworm
+
+WORKDIR /workspace/avengers
+
+ENV NODE_ENV=development
+ENV HOST=0.0.0.0
+ENV CHOKIDAR_USEPOLLING=true
+
+RUN corepack enable
+
+COPY avengers /workspace/avengers
+COPY platform /workspace/platform
+
+RUN yarn install && node -e "const fs=require('fs');const opt='/workspace/avengers/node_modules/@backstage/cli/dist/modules/build/lib/bundler/optimization.cjs.js';let s=fs.readFileSync(opt,'utf8');const anchor='packages: {';const idx=s.indexOf(anchor);if(idx!==-1){let i=s.indexOf('{',idx);let depth=0;let end=-1;for(let j=i;j<s.length;j++){const ch=s[j];if(ch==='{')depth++;else if(ch==='}'){depth--;if(depth===0){end=j;break;}}}if(end!==-1){const afterComma=s.indexOf(',',end);if(afterComma!==-1){s=s.slice(0,idx)+'packages: false,'+s.slice(afterComma+1);fs.writeFileSync(opt,s);console.log('patched optimization cacheGroup packages=false');}else{console.log('optimization patch skipped: comma not found');}}else{console.log('optimization patch skipped: block end not found');}}else{console.log('optimization patch skipped: anchor not found');}const srv='/workspace/avengers/node_modules/@backstage/cli/dist/modules/build/lib/bundler/server.cjs.js';let t=fs.readFileSync(srv,'utf8');const marker='\"Access-Control-Allow-Headers\": \"X-Requested-With, content-type, Authorization\"';if(t.includes(marker)&&!t.includes('\"Cache-Control\": \"no-store, no-cache, must-revalidate\"')){t=t.replace(marker,marker+',\\n        \"Cache-Control\": \"no-store, no-cache, must-revalidate\",\\n        \"Pragma\": \"no-cache\",\\n        \"Expires\": \"0\",\\n        \"Connection\": \"close\"');fs.writeFileSync(srv,t);console.log('patched dev server headers no-store + connection-close');}else{console.log('server patch skipped');}"
+
+CMD ["yarn", "start", "--config", "/workspace/avengers/app-config.yaml", "--config", "/workspace/avengers/app-config.compose.yaml", "--config", "/workspace/platform/shield-portal/config/app-config.idp.yaml"]
+
+

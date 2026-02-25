@@ -1,0 +1,45 @@
+﻿# Environment
+.env
+.env.*
+!.env.local.example
+!.env.example
+
+# Node / Yarn
+**/node_modules/
+**/.pnp.*
+**/.yarn/cache/
+**/.yarn/unplugged/
+**/.yarn/build-state.yml
+**/.yarn/install-state.gz
+
+# Build and caches
+**/dist/
+**/dist-types/
+**/.cache/
+**/coverage/
+
+# Runtime/generated local folders
+**/.runtime/
+**/.backstage-keys/
+
+# Logs and debug artifacts
+*.log
+**/*.log
+backend*.log
+start-*.log
+
+# Temp and screenshots
+tmp-*
+*.tmp
+*.temp
+tmp-playwright-*.png
+
+# Sensitive local files
+k8s-token.txt
+*-credentials.yaml
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

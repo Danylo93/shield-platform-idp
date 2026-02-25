@@ -1,0 +1,67 @@
+﻿app:
+  name: "${{ values.name }}"
+  environment: "staging"
+
+image:
+  repository: "REPLACE_ACR_LOGIN_SERVER/${{ values.repoName }}"
+  tag: "latest"
+  pullPolicy: Always
+
+replicaCount: 2
+
+service:
+  type: ClusterIP
+  port: ${{ values.port }}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  liveness:
+    path: /health
+    initialDelaySeconds: 30
+  readiness:
+    path: /ready
+    initialDelaySeconds: 10
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: ${{ values.name }}-stg.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  cpuUtilization: 70
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+labels:
+  owner: "${{ values.owner }}"
+  tier: "${{ values.tier }}"
+
+configMap:
+  enabled: true
+  data:
+    APP_ENV: "staging"
+    LOG_LEVEL: "debug"
+    PORT: "${{ values.port }}"
+
+secret:
+  enabled: false
+
+serviceAccount:
+  enabled: false
+

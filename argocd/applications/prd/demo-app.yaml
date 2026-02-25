@@ -1,0 +1,36 @@
+# ArgoCD Example Application - Production
+
+# This is an example application that demonstrates how to deploy a microservice
+# using the IDP Helm chart template to production.
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-app-prd
+  namespace: argocd
+spec:
+  project: platform-services
+  
+  source:
+    # Update this to point to your actual microservice repository
+    repoURL: https://github.com/yannkistenmacker/demo-service.git
+    targetRevision: v1.0.0  # Use tags for production, not main branch
+    path: helm
+    helm:
+      valueFiles:
+        - values-prd.yaml
+  
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+  
+  syncPolicy:
+    # Manual sync for production - no automated sync
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m

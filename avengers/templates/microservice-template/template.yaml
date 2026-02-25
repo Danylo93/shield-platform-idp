@@ -1,0 +1,248 @@
+﻿apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: microservice-template
+  title: Template de Repositorio (Linguagem Selecionada)
+  description: Cria somente a estrutura base do repositorio por linguagem com Azure Pipelines
+  tags:
+    - recommended
+    - microservice
+    - azure
+spec:
+  owner: platform-team
+  type: service
+
+  parameters:
+    - title: Informacoes do Repositorio
+      required:
+        - name
+        - description
+        - owner
+        - runtime
+        - organization
+        - project
+        - repository
+      properties:
+        name:
+          title: Nome do Servico
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          ui:autofocus: true
+          description: Nome do repositorio (minusculo e hifens)
+        description:
+          title: Descricao
+          type: string
+          default: Servico criado pela IDP
+        owner:
+          title: Solicitante
+          type: string
+          default: user:default/user
+          ui:field: OwnerPicker
+          ui:options:
+            allowedKinds:
+              - User
+              - Group
+        runtime:
+          title: Linguagem
+          type: string
+          enum: [java, python, dotnet]
+          enumNames: [Java, Python, .NET]
+          default: java
+        organization:
+          title: Organization Azure DevOps
+          type: string
+          default: argosolutions
+          enum:
+            - argosolutions
+          ui:disabled: true
+          description: Organizacao fixa para criacao dos repositorios
+        project:
+          title: Project
+          type: string
+          enum:
+            - AQA
+            - Archive
+            - ARGO
+            - Connect
+            - Core
+            - Database
+            - Devops
+            - Distributed Services
+            - Hoovie
+            - Mobile
+            - Phoenix
+            - Root Cause
+            - Serverless
+            - Shared Libraries
+            - Springfield School
+          default: AQA
+          description: Projeto do Azure DevOps onde o repositorio sera criado
+        repository:
+          title: Repositorio
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          description: Nome do repositorio (minusculo e hifens)
+      dependencies:
+        runtime:
+          oneOf:
+            - properties:
+                runtime:
+                  const: java
+                  title: Linguagem
+                javaVersion:
+                  title: Versao Java
+                  type: string
+                  enum: ['17', '21']
+                  default: '17'
+              required:
+                - javaVersion
+            - properties:
+                runtime:
+                  const: python
+                  title: Linguagem
+                pythonVersion:
+                  title: Versao Python
+                  type: string
+                  enum: ['3.10', '3.11', '3.12']
+                  default: '3.12'
+              required:
+                - pythonVersion
+            - properties:
+                runtime:
+                  const: dotnet
+                  title: Linguagem
+                dotnetVersion:
+                  title: Versao .NET
+                  type: string
+                  enum: ['6', '8', '10']
+                  default: '8'
+              required:
+                - dotnetVersion
+
+  steps:
+    - id: fetch-skeleton-java
+      if: ${{ parameters.runtime == 'java' }}
+      name: Gerar Estrutura Base (Java)
+      action: fetch:template
+      input:
+        url: ./minimal/java
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          project: ${{ parameters.project }}
+          repository: ${{ parameters.repository }}
+          runtime: ${{ parameters.runtime }}
+          runtimeVersion: ${{ parameters.javaVersion }}
+
+    - id: fetch-skeleton-python
+      if: ${{ parameters.runtime == 'python' }}
+      name: Gerar Estrutura Base (Python)
+      action: fetch:template
+      input:
+        url: ./minimal/python
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          project: ${{ parameters.project }}
+          repository: ${{ parameters.repository }}
+          runtime: ${{ parameters.runtime }}
+          runtimeVersion: ${{ parameters.pythonVersion }}
+
+    - id: fetch-skeleton-dotnet6
+      if: ${{ parameters.dotnetVersion == '6' }}
+      name: Gerar Estrutura Base (.NET 6)
+      action: fetch:template
+      input:
+        url: ./minimal/dotnet6
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          project: ${{ parameters.project }}
+          repository: ${{ parameters.repository }}
+          runtime: ${{ parameters.runtime }}
+          runtimeVersion: '6'
+
+    - id: fetch-skeleton-dotnet8
+      if: ${{ parameters.dotnetVersion == '8' }}
+      name: Gerar Estrutura Base (.NET 8)
+      action: fetch:template
+      input:
+        url: ./minimal/dotnet8
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          project: ${{ parameters.project }}
+          repository: ${{ parameters.repository }}
+          runtime: ${{ parameters.runtime }}
+          runtimeVersion: '8'
+
+    - id: fetch-skeleton-dotnet10
+      if: ${{ parameters.dotnetVersion == '10' }}
+      name: Gerar Estrutura Base (.NET 10)
+      action: fetch:template
+      input:
+        url: ./minimal/dotnet10
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          project: ${{ parameters.project }}
+          repository: ${{ parameters.repository }}
+          runtime: ${{ parameters.runtime }}
+          runtimeVersion: '10'
+
+    - id: publish
+      name: Criar Repositorio no Azure DevOps
+      action: publish:azure
+      input:
+        repoUrl: ${{ 'dev.azure.com?organization=' + parameters.organization + '&project=' + parameters.project + '&repo=' + parameters.repository }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+
+    - id: register
+      name: Registrar Componente no Catalogo
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+    - id: create-branch-develop
+      name: Criar Branch develop
+      action: azure:repo:branches:create
+      input:
+        repoUrl: ${{ 'dev.azure.com?organization=' + parameters.organization + '&project=' + parameters.project + '&repo=' + parameters.repository }}
+        baseBranch: main
+        branches:
+          - develop
+
+    - id: create-branch-release
+      name: Criar Branch release/v1.0
+      action: azure:repo:branches:create
+      input:
+        repoUrl: ${{ 'dev.azure.com?organization=' + parameters.organization + '&project=' + parameters.project + '&repo=' + parameters.repository }}
+        baseBranch: main
+        branches:
+          - release/v1.0
+
+  output:
+    links:
+      - title: Repositorio
+        url: ${{ steps['publish'].output.repoContentsUrl }}
+      - title: Entidade no Catalogo
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}
+      - title: Pipeline Azure DevOps
+        icon: dashboard
+        url: ${{ steps['publish'].output.repoContentsUrl }}?path=/azure-pipelines.yml
+    text:
+      - title: Resultado
+        content: |
+          Repositorio criado com sucesso no Azure DevOps.
+          Projeto: ${{ parameters.project }}
+          Repositorio: ${{ parameters.repository }}
+          Solicitante: ${{ parameters.owner }}
+          Use os links acima para abrir o repositorio e a pipeline.

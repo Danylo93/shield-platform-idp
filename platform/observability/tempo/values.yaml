@@ -1,0 +1,25 @@
+tempo:
+  metricsGenerator:
+    enabled: true
+  retention: 48h
+
+serviceMonitor:
+  enabled: true
+
+ingester:
+  replicas: 1
+
+querier:
+  replicas: 1
+
+queryFrontend:
+  replicas: 1
+
+compactor:
+  replicas: 1
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/traces
